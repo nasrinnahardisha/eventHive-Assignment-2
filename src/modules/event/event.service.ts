@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { pool } from "../../db";
+import { pool } from "../../config/db";
 import { AppError } from "../../types";
 
 const createEventZodSchema = z.object({

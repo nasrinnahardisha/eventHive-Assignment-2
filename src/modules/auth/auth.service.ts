@@ -3,8 +3,8 @@ import { z } from "zod";
 
 import jwt, { type SignOptions } from "jsonwebtoken";
 import { AppError, type Role } from "../../types";
-import { pool } from "../../db";
-import config from "../../config";
+import { pool } from "../../config/db";
+import config from "../../config/env";
 
 const signupZodSchema = z.object({
   name: z.string().trim().min(1, "Name is required"),

@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import jwt from "jsonwebtoken";
-import config from "../config";
+import config from "../config/env";
 import { AppError, type JwtAuthPayload, type Role } from "../types";
 
 const auth = (...roles: Role[]) => {
