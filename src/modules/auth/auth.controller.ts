@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import { authService } from "./auth.service";
-import sendResponse from "../utils/sendResponse";
+import sendResponse from "../../utils/sendResponse";
 
 const signupUser = async (req: Request, res: Response, next: NextFunction) => {
   try {

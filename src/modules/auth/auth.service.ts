@@ -1,10 +1,10 @@
 import bcrypt from "bcrypt";
 import { z } from "zod";
 
-import { AppError, type Role } from "../types";
-import { pool } from "../db";
-import config from "../config";
 import jwt, { type SignOptions } from "jsonwebtoken";
+import { AppError, type Role } from "../../types";
+import { pool } from "../../db";
+import config from "../../config";
 
 const signupZodSchema = z.object({
   name: z.string().trim().min(1, "Name is required"),
