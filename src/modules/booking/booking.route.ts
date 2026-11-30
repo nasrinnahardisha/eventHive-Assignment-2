@@ -7,5 +7,6 @@ const router = Router();
 router.use(auth());
 
 router.post("/", bookingController.createBooking);
+router.get("/", bookingController.getUserBookings);
 
 export const bookingRoute = router;
