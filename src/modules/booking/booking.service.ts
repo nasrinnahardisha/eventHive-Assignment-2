@@ -133,7 +133,85 @@ const getUserBookingsFromDB = async (userId: number) => {
     created_at: row.created_at,
   }));
 };
+const cancelBookingInDB = async (rawId: string, userId: number) => {
+  const bookingId = parsePositiveId(rawId);
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    const bookingRes = await client.query<{
+      id: number;
+      event_id: number;
+      attendee_id: number;
+      tickets_booked: number;
+      total_price: string;
+      status: "confirmed" | "cancelled";
+      created_at: Date;
+      updated_at: Date;
+    }>(
+      `SELECT id, event_id, attendee_id, tickets_booked, total_price,
+              status, created_at, updated_at
+       FROM bookings
+       WHERE id = $1
+       FOR UPDATE`,
+      [bookingId],
+    );
+
+    const booking = bookingRes.rows[0];
+    if (!booking) {
+      throw new AppError(404, "Booking not found");
+    }
+
+    if (booking.attendee_id !== userId) {
+      throw new AppError(403, "Forbidden: you do not own this booking");
+    }
+
+    if (booking.status === "cancelled") {
+      throw new AppError(409, "Booking is already cancelled");
+    }
+
+    const eventRes = await client.query<{ date: Date }>(
+      `SELECT date FROM events WHERE id = $1 FOR UPDATE`,
+      [booking.event_id],
+    );
+    const event = eventRes.rows[0];
+    if (event && new Date(event.date).getTime() <= Date.now()) {
+      throw new AppError(
+        400,
+        "Cannot cancel a booking after the event has already passed",
+      );
+    }
+
+    const updatedRes = await client.query(
+      `UPDATE bookings
+       SET status = 'cancelled',
+           updated_at = NOW()
+       WHERE id = $1
+       RETURNING id, event_id, attendee_id, tickets_booked, total_price,
+                 status, created_at, updated_at`,
+      [bookingId],
+    );
+
+    await client.query(
+      `UPDATE events
+       SET available_seats = available_seats + $1,
+           updated_at = NOW()
+       WHERE id = $2`,
+      [booking.tickets_booked, booking.event_id],
+    );
+
+    await client.query("COMMIT");
+    return updatedRes.rows[0];
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+};
 export const bookingService = {
   createBookingIntoDB,
   getUserBookingsFromDB,
+  cancelBookingInDB,
 };
