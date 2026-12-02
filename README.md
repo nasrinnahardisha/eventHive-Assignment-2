@@ -6,7 +6,7 @@ EventHive is a backend REST API for managing community events and ticket booking
 
 - **Live URL:** https://event-hive-assignment-2.vercel.app/
 - **GitHub:** https://github.com/nasrinnahardisha/eventHive-Assignment-2
-- **Interview Video:** https://drive.google.com/your-public-video-link
+- **Interview Video:** https://drive.google.com/file/d/16GwhuhhAn1i4i4UsZGhbl2hkCmA8Jz6d/view?usp=sharing
 
 ## Tech Stack
 
@@ -20,7 +20,7 @@ EventHive is a backend REST API for managing community events and ticket booking
 
 Create a `.env` file in the root directory (see `.env.example`):
 
-    PORT=5000
+    PORT=8000
     DATABASE_URL=postgresql://username:password@host:5432/eventhive?sslmode=require
     JWT_SECRET=your_jwt_secret
     JWT_EXPIRES_IN=7d
