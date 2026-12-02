@@ -1,360 +1,82 @@
-# EventHive – Event & Ticket Booking Platform API
+# EventHive — Event & Ticket Booking Platform API
 
-EventHive is a scalable, modular backend platform built with **Node.js**, **Express 5**, **TypeScript**, and **PostgreSQL** (`pg` Pool with parameterized raw SQL queries). It enables organizers to create and manage community events with real-time seat inventory tracking, while allowing attendees and organizers to browse events, book tickets safely using database transactions, and manage booking histories.
+EventHive is a backend REST API for managing community events and ticket bookings with seat availability tracking, role-based access control, and booking cancellation. Built with Node.js, Express 5, TypeScript (`strict: true`), and PostgreSQL (`pg` Pool) using parameterized raw SQL queries (`$1, $2`).
 
----
+## Links
 
-## Live Links & Video Presentation
+- **Live URL:** https://event-hive-assignment-2.vercel.app/
+- **GitHub:** https://github.com/nasrinnahardisha/eventHive-Assignment-2
+- **Interview Video:** https://drive.google.com/your-public-video-link
 
-- **Live Deployment URL:** ``
-- **GitHub Repository:** `https://github.com/nasrinnahardisha/eventHive-Assignment-2`
-- **Technical Interview Video:** `https://drive.google.com/your-public-video-link`
+## Tech Stack
 
----
+- Node.js (LTS), TypeScript (`strict: true`)
+- Express.js v5
+- PostgreSQL with native `pg` (`Pool`) and parameterized raw SQL queries
+- JWT (`jsonwebtoken`), `bcrypt`, role-based authorization (`attendee`, `organizer`)
+- Custom `AppError` and centralized 4-parameter error-handling middleware
 
-## Technology Stack & Architecture
+## Environment Variables
 
-- **Runtime & Language:** Node.js (LTS), TypeScript (`strict: true`)
-- **Framework:** Express.js v5
-- **Database:** PostgreSQL using native `pg` (`Pool`) driver with parameterized queries (`$1, $2`) — no ORMs
-- **Authentication & Security:** JWT (`jsonwebtoken`), Password Hashing (`bcrypt`), Role-Based Access Control (`attendee`, `organizer`)
-- **Validation & Error Handling:** Zod schema validation & centralized 4-parameter error-handling middleware with a custom `AppError` class
-- **Architecture:** Feature-based modular & layered structure (`route → controller → service`)
+Create a `.env` file in the root directory (see `.env.example`):
 
-### Folder Structure
+    PORT=5000
+    DATABASE_URL=postgresql://username:password@host:5432/eventhive?sslmode=require
+    JWT_SECRET=your_jwt_secret
+    JWT_EXPIRES_IN=7d
 
-```text
-├── README.md
-├── package.json
-├── tsconfig.json
-├── .env.example
-└── src/
-    ├── app.ts
-    ├── server.ts
-    ├── config/
-    │   ├── db.ts
-    │   └── env.ts
-    ├── middleware/
-    │   ├── auth.middleware.ts
-    │   ├── validate.middleware.ts
-    │   └── error.middleware.ts
-    ├── utils/
-    │   └── AppError.ts
-    └── modules/
-        ├── auth/
-        ├── event/
-        └── booking/
-```
+## Getting Started
 
----
+1. Clone the repository and install dependencies:
 
-## Local Setup & Installation
+       git clone https://github.com/nasrinnahardisha/eventHive-Assignment-2.git
+       cd eventHive-Assignment-2
+       npm install
 
-1. **Clone the repository:**
-   ```bash
-   git clone [https://github.com/nasrinnahardisha/eventHive-Assignment-2.git](https://github.com/nasrinnahardisha/eventHive-Assignment-2.git)
-   cd eventHive-Assignment-2
-   ```
+2. Set up your environment variables in `.env`.
+3. Create the `users`, `events`, and `bookings` tables in PostgreSQL with their constraints and foreign keys.
+4. Run the project:
 
-2. **Install dependencies:**
-   ```bash
-   npm install
-   ```
+       npm run dev
 
-3. **Configure environment variables:**
-   Create a `.env` file in the root directory based on `.env.example`:
-   ```env
-   PORT=5000
-   DATABASE_URL=postgresql://username:password@localhost:5432/eventhive
-   JWT_SECRET=your_super_secret_jwt_key
-   JWT_EXPIRES_IN=7d
-   ```
+   For production build and start:
 
-4. **Initialize PostgreSQL Tables:**
-   Run the SQL schema (`users`, `events`, `bookings`) in your PostgreSQL instance (NeonDB / Supabase / local PostgreSQL).
+       npm run build
+       npm start
 
-5. **Run the server:**
-   ```bash
-   # Development mode
-   npm run dev
-
-   # Production build & start
-   npm run build
-   npm start
-   ```
-
----
-
-## API Endpoints Documentation
+## API Endpoints
 
 Base URL: `/api/v1`
 
-> **Authentication Header:** Protected endpoints require `Authorization: Bearer <JWT_TOKEN>` (or `Authorization: <JWT_TOKEN>`).
+Protected routes accept `Authorization: Bearer <JWT_TOKEN>` or `Authorization: <JWT_TOKEN>`.
 
-### 1. Authentication Module
+### Authentication
 
-#### `POST /api/v1/auth/signup` — Register a New User
-- **Access:** Public
-- **Request Body:**
-  ```json
-  {
-    "name": "Sarah Connor",
-    "email": "sarah@eventhive.com",
-    "password": "securePassword123",
-    "role": "organizer"
-  }
-  ```
-  *(Note: `role` is optional and defaults to `"attendee"`. Accepted values: `"attendee"`, `"organizer"`)*
-- **Response (`201 Created`):**
-  ```json
-  {
-    "success": true,
-    "message": "User registered successfully",
-    "data": {
-      "id": 1,
-      "name": "Sarah Connor",
-      "email": "sarah@eventhive.com",
-      "role": "organizer",
-      "created_at": "2026-11-15T09:00:00.000Z",
-      "updated_at": "2026-11-15T09:00:00.000Z"
-    }
-  }
-  ```
+| Method | Endpoint | Access | Description |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/api/v1/auth/signup` | Public | Register a new user (`role` defaults to `attendee`; accepts `attendee` or `organizer`) |
+| `POST` | `/api/v1/auth/login` | Public | Log in with email and password to receive JWT token and user details |
 
-#### `POST /api/v1/auth/login` — User Login
-- **Access:** Public
-- **Request Body:**
-  ```json
-  {
-    "email": "sarah@eventhive.com",
-    "password": "securePassword123"
-  }
-  ```
-- **Response (`200 OK`):**
-  ```json
-  {
-    "success": true,
-    "message": "Login successful",
-    "data": {
-      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-      "user": {
-        "id": 1,
-        "name": "Sarah Connor",
-        "email": "sarah@eventhive.com",
-        "role": "organizer"
-      }
-    }
-  }
-  ```
+### Events
 
----
+| Method | Endpoint | Access | Description |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/api/v1/events` | Organizer | Create an event (`available_seats` initialized to `total_seats`, `organizer_id` from token) |
+| `GET` | `/api/v1/events` | Public | Get all events (newest first) or search via `?search=<text>` (`ILIKE` on `title` or `description`) |
+| `GET` | `/api/v1/events/:id` | Public | Get a single event by ID along with `organizer` info |
+| `PATCH` | `/api/v1/events/:id` | Event Organizer | Update event fields; recalculates `available_seats = new_total_seats - sold` when `total_seats` changes |
+| `DELETE` | `/api/v1/events/:id` | Event Organizer | Delete an event if it has no `confirmed` bookings (cancelled bookings cascade delete) |
 
-### 2. Events Module
+### Bookings
 
-#### `POST /api/v1/events` — Create Event
-- **Access:** Protected (`organizer` only)
-- **Request Body:**
-  ```json
-  {
-    "title": "TypeScript Advanced Architecture",
-    "description": "Deep dive into enterprise TS patterns and modular design.",
-    "category": "tech",
-    "date": "2026-12-10T10:00:00.000Z",
-    "location": "Dhaka Tech Hub",
-    "total_seats": 50,
-    "price": 1500.00
-  }
-  ```
-- **Response (`201 Created`):**
-  ```json
-  {
-    "success": true,
-    "message": "Event created successfully",
-    "data": {
-      "id": 1,
-      "title": "TypeScript Advanced Architecture",
-      "description": "Deep dive into enterprise TS patterns and modular design.",
-      "category": "tech",
-      "date": "2026-12-10T10:00:00.000Z",
-      "location": "Dhaka Tech Hub",
-      "total_seats": 50,
-      "available_seats": 50,
-      "price": "1500.00",
-      "organizer_id": 1,
-      "created_at": "2026-11-15T10:30:00.000Z",
-      "updated_at": "2026-11-15T10:30:00.000Z"
-    }
-  }
-  ```
+| Method | Endpoint | Access | Description |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/api/v1/bookings` | Authenticated (not own event) | Book tickets for an upcoming event with available seats and calculate `total_price` |
+| `GET` | `/api/v1/bookings` | Authenticated | Get the logged-in user's bookings (newest first) with nested `event` details |
+| `PATCH` | `/api/v1/bookings/:id/cancel` | Booking Owner | Cancel a `confirmed` booking before the event starts and restore `available_seats` |
 
-#### `GET /api/v1/events` — Get All Events (Optional Search)
-- **Access:** Public
-- **Query Params:** `?search=<keyword>` (case-insensitive partial match on `title` or `description`)
-- **Response (`200 OK`):**
-  ```json
-  {
-    "success": true,
-    "message": "Events retrieved successfully",
-    "data": [
-      {
-        "id": 1,
-        "title": "TypeScript Advanced Architecture",
-        "description": "Deep dive into enterprise TS patterns and modular design.",
-        "category": "tech",
-        "date": "2026-12-10T10:00:00.000Z",
-        "location": "Dhaka Tech Hub",
-        "total_seats": 50,
-        "available_seats": 50,
-        "price": "1500.00",
-        "organizer_id": 1,
-        "created_at": "2026-11-15T10:30:00.000Z",
-        "updated_at": "2026-11-15T10:30:00.000Z"
-      }
-    ]
-  }
-  ```
+## Author
 
-#### `GET /api/v1/events/:id` — Get Single Event by ID
-- **Access:** Public
-- **Response (`200 OK`):**
-  ```json
-  {
-    "success": true,
-    "message": "Event retrieved successfully",
-    "data": {
-      "id": 1,
-      "title": "TypeScript Advanced Architecture",
-      "description": "Deep dive into enterprise TS patterns and modular design.",
-      "category": "tech",
-      "date": "2026-12-10T10:00:00.000Z",
-      "location": "Dhaka Tech Hub",
-      "total_seats": 50,
-      "available_seats": 50,
-      "price": "1500.00",
-      "organizer_id": 1,
-      "organizer": {
-        "id": 1,
-        "name": "Sarah Connor",
-        "email": "sarah@eventhive.com"
-      },
-      "created_at": "2026-11-15T10:30:00.000Z",
-      "updated_at": "2026-11-15T10:30:00.000Z"
-    }
-  }
-  ```
-
-#### `PATCH /api/v1/events/:id` — Update Event
-- **Access:** Protected (`organizer` who created the event)
-- **Request Body (partial update, at least 1 field):**
-  ```json
-  {
-    "title": "TypeScript Masterclass",
-    "total_seats": 60
-  }
-  ```
-- **Response (`200 OK`):** Returns updated event object with recalculated `available_seats`.
-
-#### `DELETE /api/v1/events/:id` — Delete Event
-- **Access:** Protected (`organizer` who created the event)
-- **Rule:** Blocked (`400 Bad Request`) if confirmed bookings exist; cancelled bookings are cascade deleted.
-- **Response (`200 OK`):**
-  ```json
-  {
-    "success": true,
-    "message": "Event deleted successfully",
-    "data": null
-  }
-  ```
-
----
-
-### 3. Bookings Module
-
-#### `POST /api/v1/bookings` — Book Event Tickets
-- **Access:** Protected (`attendee` or `organizer`, except the event's own organizer)
-- **Request Body:**
-  ```json
-  {
-    "event_id": 1,
-    "tickets_booked": 2
-  }
-  ```
-- **Response (`201 Created`):**
-  ```json
-  {
-    "success": true,
-    "message": "Tickets booked successfully",
-    "data": {
-      "id": 1,
-      "event_id": 1,
-      "attendee_id": 2,
-      "tickets_booked": 2,
-      "total_price": "3000.00",
-      "status": "confirmed",
-      "created_at": "2026-11-15T11:15:00.000Z",
-      "updated_at": "2026-11-15T11:15:00.000Z"
-    }
-  }
-  ```
-
-#### `GET /api/v1/bookings` — Get User Bookings
-- **Access:** Protected (returns authenticated user's bookings, newest first)
-- **Response (`200 OK`):**
-  ```json
-  {
-    "success": true,
-    "message": "Bookings retrieved successfully",
-    "data": [
-      {
-        "id": 1,
-        "event": {
-          "id": 1,
-          "title": "TypeScript Masterclass",
-          "date": "2026-12-10T10:00:00.000Z",
-          "location": "Dhaka Tech Hub"
-        },
-        "tickets_booked": 2,
-        "total_price": "3000.00",
-        "status": "confirmed",
-        "created_at": "2026-11-15T11:15:00.000Z"
-      }
-    ]
-  }
-  ```
-
-#### `PATCH /api/v1/bookings/:id/cancel` — Cancel Booking
-- **Access:** Protected (booking owner only)
-- **Response (`200 OK`):**
-  ```json
-  {
-    "success": true,
-    "message": "Booking cancelled successfully",
-    "data": {
-      "id": 1,
-      "event_id": 1,
-      "attendee_id": 2,
-      "tickets_booked": 2,
-      "total_price": "3000.00",
-      "status": "cancelled",
-      "created_at": "2026-11-15T11:15:00.000Z",
-      "updated_at": "2026-11-15T12:00:00.000Z"
-    }
-  }
-  ```
-
----
-
-## Standard Error Response Format
-
-```json
-{
-  "success": false,
-  "message": "Validation Error",
-  "errors": [
-    {
-      "field": "tickets_booked",
-      "message": "Must be at least 1"
-    }
-  ]
-}
-```
+Nasrin Nahar  
+- GitHub: https://github.com/nasrinnahardisha  
+- LinkedIn: https://www.linkedin.com/in/nasrin-nahar-disha/
